@@ -1,0 +1,38 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:section title="${%Data sharing}" description="${%description}">
+    <f:entry title="${%Allowed endpoints}" field="allowedEndpoints">
+      <f:textarea value="${instance.allowedEndpointsText}" />
+    </f:entry>
+    <f:entry field="hostedProvidersAllowed" description="${instance.providerLocations}">
+      <f:checkbox title="${%Allow hosted providers}" default="true" />
+    </f:entry>
+    <f:entry title="${%Data hosted providers may receive}" help="${descriptor.getHelpFile('hostedDataClasses')}" />
+    <!-- f:optionalBlock with a toggle switch in place of its check box -->
+    <div class="optionalBlock-container jenkins-form-item">
+      <div class="tr optional-block-start row-group-start row-set-start">
+        <f:toggleSwitch name="limitDataClasses" class="optional-block-control block-control optional-block-event-item"
+                        checked="${instance != null and !empty(instance.hostedDataClasses)}"
+                        title="${%Limit the kinds of data hosted providers may receive}" />
+      </div>
+      <div class="rowvg-start tr"></div>
+      <div class="form-container tr">
+        <f:entry>
+          <j:forEach var="o" items="${instance.dataClassOptions}">
+            <div class="ai-data-class">
+              <f:checkbox name="hostedDataClasses" json="${o.value}" checked="${o.checked}" title="${o.label}"
+                          description="${o.missing ? null : o.note}" />
+              <j:if test="${o.missing}">
+                <div class="warning">${o.note}</div>
+              </j:if>
+            </div>
+          </j:forEach>
+        </f:entry>
+      </div>
+      <div class="tr row-set-end rowvg-end optional-block-end row-group-end"></div>
+    </div>
+    <f:entry field="maskSecrets">
+      <f:checkbox title="${%Mask secrets in prompts}" />
+    </f:entry>
+  </f:section>
+</j:jelly>

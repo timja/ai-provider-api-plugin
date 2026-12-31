@@ -1,0 +1,10 @@
+<div>
+  Turn off to use only providers on your own infrastructure, for example in an air-gapped or regulated site.
+  <p>
+    Anthropic, and OpenAI-compatible or Ollama servers outside this machine and your private network, count as
+    hosted. Jenkins decides this from the server URL, and when this is off also looks the host name up: every address
+    it resolves to must be on this machine or a private network. A gateway on your network that forwards prompts to
+    a hosted service still counts as yours, so use the allowed endpoints for that case too.
+  </p>
+  <p>Requests to hosted providers are skipped, and the fallback providers are tried.</p>
+</div>

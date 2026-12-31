@@ -1,0 +1,14 @@
+<div>
+  The kinds of data hosted providers may receive. With the limit off, they may receive any kind. Providers on your
+  own infrastructure receive every kind.
+  <p>
+    Plugins say what each request holds, picking one of the kinds listed here; installed plugins can add kinds of
+    their own. A request that doesn’t say, or names a kind no installed plugin registers, counts as <em>Other</em>.
+    A request of a kind not checked is skipped for hosted providers, and the fallback providers are tried.
+  </p>
+  <p>
+    In Configuration as Code, <code>hostedDataClasses</code> lists the kinds by ID: <code>build-log</code>,
+    <code>source-code</code>, <code>tool-result</code>, <code>configuration</code>, <code>other</code>, or one a
+    plugin adds.
+  </p>
+</div>

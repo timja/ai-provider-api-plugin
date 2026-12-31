@@ -1,0 +1,6 @@
+<div>
+  A model in Amazon Bedrock, called through the Converse API. Requests are signed with the controller’s AWS
+  identity, found as the AWS SDK finds it: environment variables, the <code>~/.aws</code> profile, a web identity
+  token (such as an EKS service account), or the ECS task or EC2 instance role. No credentials are stored in
+  Jenkins. As the identity is the controller’s, folders cannot define Bedrock providers.
+</div>

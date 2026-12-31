@@ -1,0 +1,13 @@
+<div>
+  What happens when a plugin in this folder is set to use a particular provider, and that provider can’t answer: it
+  is turned off, over a limit, busy, or can’t be reached.
+  <ul>
+    <li><em>Inherit</em> uses the setting of the nearest parent folder that has one, or the one under Manage Jenkins
+      › AI, which is off by default.</li>
+    <li><em>Fall back</em> tries the other providers in the order shown under Preferred provider: this folder’s,
+      then each parent folder’s, then those under Manage Jenkins › AI. Each provider is tried once, and providers this
+      folder or a parent folder doesn’t allow are never tried.</li>
+    <li><em>Don’t fall back</em> keeps the request on the provider the plugin picked.</li>
+  </ul>
+  The fallback can send a prompt from a provider on your own infrastructure to a hosted one.
+</div>

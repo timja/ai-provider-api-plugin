@@ -1,0 +1,12 @@
+<div>
+  Sets the environment variables that the Anthropic SDKs and Claude Code read for workload identity federation:
+  <code>ANTHROPIC_FEDERATION_RULE_ID</code>, <code>ANTHROPIC_ORGANIZATION_ID</code>,
+  <code>ANTHROPIC_SERVICE_ACCOUNT_ID</code> and <code>ANTHROPIC_WORKSPACE_ID</code> when set, and
+  <code>ANTHROPIC_IDENTITY_TOKEN_FILE</code>, a file holding an identity token minted for this build.
+  The file is deleted when the block ends.
+  <p>
+  With an <b>OpenID Connect id token</b>, the token's <code>sub</code> claim is the job URL, so the federation rule
+  can allow particular folders or jobs. Access lasts up to about twice the identity token lifetime set under
+  <b>Security › OpenID Connect</b>, because the SDK cannot get a fresh identity token during the build.
+  Leave <code>ANTHROPIC_API_KEY</code> unset: the SDKs prefer it to federation.
+</div>

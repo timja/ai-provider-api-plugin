@@ -1,0 +1,14 @@
+<div>
+  The servers providers may connect to, one per line. Leave empty to allow any.
+  <ul>
+    <li><code>https://api.anthropic.com</code>: that host over https, on port 443.</li>
+    <li><code>ollama:11434</code>: that host and port, over http or https.</li>
+    <li><code>ollama</code>: that host, on any port.</li>
+    <li><code>*.example.com</code>: any host under example.com, but not example.com itself.</li>
+  </ul>
+  <p>
+    Paths are ignored: a host is allowed or not. Chat requests, model lists, Test connection and the Anthropic
+    workload identity token exchange are all checked before Jenkins connects. A provider whose server is not listed
+    is skipped, and the fallback providers are tried. You can’t save a provider whose server isn’t listed.
+  </p>
+</div>

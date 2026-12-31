@@ -1,0 +1,47 @@
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              id: "anthropic-key"
+              scope: GLOBAL
+              secret: "sk-ant-test"
+          - anthropicWorkloadIdentity:
+              id: "claude-wif"
+              scope: GLOBAL
+              identityTokenCredentialsId: "anthropic-oidc"
+              federationRuleId: "fdrl_01abc"
+              organizationId: "11111111-2222-3333-4444-555555555555"
+              workspaceId: "wrkspc_01xyz"
+ai:
+  models:
+    allowFolderProviders: true
+    providers:
+      - ollama:
+          name: "local"
+          baseUrl: "http://ollama.internal:11434"
+          model: "qwen2.5:7b"
+          contextLength: 16384
+          keepAlive: "1h"
+          timeoutSeconds: 600
+          maxConcurrentRequests: 2
+          requestsPerHour: 100
+          tokensPerHour: 50000
+      - openAi:
+          name: "lmstudio"
+          baseUrl: "http://localhost:1234"
+          model: "qwen2.5-coder-7b-instruct"
+          enabled: false
+      - anthropic:
+          name: "claude"
+          model: "claude-sonnet-5-6"
+          credentialsId: "anthropic-key"
+          requestsPerMonth: 1000
+          tokensPerMonth: 5000000
+          inputPricePerMillion: 3
+          outputPricePerMillion: 15.5
+          costPerMonth: 50
+      - anthropic:
+          name: "claude-federated"
+          model: "claude-opus-5-6"
+          credentialsId: "claude-wif"

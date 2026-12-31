@@ -1,0 +1,14 @@
+<div>
+  Off by default: a plugin set to use a particular provider uses only that one, so a plugin set to use a provider
+  on your own infrastructure stays on it.
+  <p>
+    When on, if that provider can’t answer (it is turned off, over a limit, busy, or can’t be reached), the other
+    providers are tried in order: those the folder the request is about defines, then those of each parent folder,
+    then those listed here. Each provider is tried once, and providers a folder doesn’t allow are never tried. A
+    folder can turn this on or off for itself and its subfolders.
+  </p>
+  <p>
+    The fallback can send a prompt from a provider on your own infrastructure to a hosted one. Jenkins logs this the
+    first time it happens for each pair of providers.
+  </p>
+</div>

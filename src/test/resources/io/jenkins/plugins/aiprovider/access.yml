@@ -1,0 +1,3 @@
+ai:
+  access:
+    requireUsePermission: true

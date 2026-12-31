@@ -1,0 +1,22 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form" xmlns:c="/lib/credentials">
+  <st:include page="name.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+  <f:entry title="${%Server URL}" field="baseUrl">
+    <f:textbox />
+  </f:entry>
+  <f:entry title="${%API key}" field="credentialsId">
+    <c:select />
+  </f:entry>
+  <f:entry title="${%Model}" field="model">
+    <f:combobox />
+  </f:entry>
+  <f:advanced>
+    <f:entry title="${%API}" field="apiType">
+      <f:select />
+    </f:entry>
+    <st:include page="timeout.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+    <st:include page="limits.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+  </f:advanced>
+  <f:validateButton title="${%Test connection}" progress="${%Testing…}" method="testConnection"
+                    with="name,baseUrl,model,credentialsId,apiType,timeoutSeconds" />
+</j:jelly>

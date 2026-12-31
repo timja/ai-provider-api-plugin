@@ -1,0 +1,15 @@
+<div>
+  <p>
+    When on, a user needs the <strong>AI/Use</strong> permission on a job or folder to have a model answer about it,
+    for example with a plugin's button. Administrators always have it. Grant it on Jenkins, or per folder if your
+    authorization strategy allows that.
+  </p>
+  <p>
+    A build is checked as the authentication it runs as. A build runs as the system unless an authorization plugin
+    gives it one of its own, so by default a build is never refused, whoever started it.
+  </p>
+  <p>
+    A refused request is reported as not allowed, like a provider that is turned off: plugins show it as skipped and
+    builds do not fail because of it.
+  </p>
+</div>

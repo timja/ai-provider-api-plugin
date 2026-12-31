@@ -1,0 +1,10 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:entry title="${%Name}" field="name" help="/plugin/ai-provider-api/help/name.html">
+    <f:textbox />
+  </f:entry>
+  <!-- Not default="true": the toggle reads a false value as unset and would show it as on. -->
+  <f:entry field="enabled" help="/plugin/ai-provider-api/help/enabled.html">
+    <f:toggleSwitch title="${%Use this provider}" checked="${instance == null || instance.enabled}" />
+  </f:entry>
+</j:jelly>

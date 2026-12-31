@@ -1,0 +1,25 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:f="/lib/form" xmlns:c="/lib/credentials">
+  <st:include page="name.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+  <f:entry title="${%Server URL}" field="baseUrl">
+    <f:textbox default="${descriptor.defaultBaseUrl}" />
+  </f:entry>
+  <f:entry title="${%API key}" field="credentialsId">
+    <c:select />
+  </f:entry>
+  <f:entry title="${%Model}" field="model">
+    <f:combobox />
+  </f:entry>
+  <f:advanced>
+    <f:entry title="${%Context window (tokens)}" field="contextLength">
+      <f:number min="512" default="${descriptor.defaultContextLength}" />
+    </f:entry>
+    <f:entry title="${%Keep model loaded for}" field="keepAlive">
+      <f:textbox default="${descriptor.defaultKeepAlive}" />
+    </f:entry>
+    <st:include page="timeout.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+    <st:include page="limits.jelly" class="io.jenkins.plugins.aiprovider.AiProvider" />
+  </f:advanced>
+  <f:validateButton title="${%Test connection}" progress="${%Testing…}" method="testConnection"
+                    with="name,baseUrl,model,credentialsId,contextLength,keepAlive,timeoutSeconds" />
+</j:jelly>

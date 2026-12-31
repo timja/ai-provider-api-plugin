@@ -1,0 +1,39 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+  <f:entry title="${%Max concurrent requests}" field="maxConcurrentRequests"
+           help="/plugin/ai-provider-api/help/maxConcurrentRequests.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Requests per hour}" field="requestsPerHour" help="/plugin/ai-provider-api/help/requestsPerHour.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Tokens per hour}" field="tokensPerHour" help="/plugin/ai-provider-api/help/tokensPerHour.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Requests per day}" field="requestsPerDay" help="/plugin/ai-provider-api/help/requestsPerDay.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Tokens per day}" field="tokensPerDay" help="/plugin/ai-provider-api/help/tokensPerDay.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Requests per month}" field="requestsPerMonth" help="/plugin/ai-provider-api/help/requestsPerMonth.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Tokens per month}" field="tokensPerMonth" help="/plugin/ai-provider-api/help/tokensPerMonth.html">
+    <f:number min="1" clazz="positive-number" />
+  </f:entry>
+  <f:entry title="${%Price per million input tokens}" field="inputPricePerMillion"
+           help="/plugin/ai-provider-api/help/pricePerMillion.html">
+    <f:number min="0" step="any" />
+  </f:entry>
+  <f:entry title="${%Price per million output tokens}" field="outputPricePerMillion"
+           help="/plugin/ai-provider-api/help/pricePerMillion.html">
+    <f:number min="0" step="any" />
+  </f:entry>
+  <f:entry title="${%Spending limit per day}" field="costPerDay" help="/plugin/ai-provider-api/help/costPerDay.html">
+    <f:number min="0" step="any" />
+  </f:entry>
+  <f:entry title="${%Spending limit per month}" field="costPerMonth" help="/plugin/ai-provider-api/help/costPerMonth.html">
+    <f:number min="0" step="any" />
+  </f:entry>
+</j:jelly>

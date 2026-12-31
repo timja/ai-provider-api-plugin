@@ -1,0 +1,5 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Shared configuration of AI model providers, hosted or local, for plugins that call a model.
+  Configure providers under Manage Jenkins › AI.
+</div>

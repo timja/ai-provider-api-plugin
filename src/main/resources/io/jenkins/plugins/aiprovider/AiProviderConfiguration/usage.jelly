@@ -1,0 +1,120 @@
+<?jelly escape-by-default='true'?>
+<!-- The usage tables that the View usage dialog on the AI page loads. A fragment without the page layout. -->
+<j:jelly xmlns:j="jelly:core" xmlns:l="/lib/layout">
+  <l:ajax>
+    <div class="ai-usage">
+      <p class="jenkins-!-text-color-secondary">${%description}</p>
+      <j:set var="usage" value="${it.usage}" />
+      <j:set var="providerRows" value="${usage.providers}" />
+      <j:if test="${!empty(providerRows)}">
+        <table class="jenkins-table jenkins-table--small ai-usage__providers">
+          <thead>
+            <tr>
+              <th>${%Provider}</th>
+              <th>${%Today}</th>
+              <th>${%Last 7 days}</th>
+              <th>${%This month}</th>
+              <th>${%Right now}</th>
+              <th>${%Quota used, last hour}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <j:forEach var="row" items="${providerRows}">
+              <tr>
+                <td>
+                  ${row.name}
+                  <j:if test="${!empty(row.state)}">
+                    <br /><span class="jenkins-!-warning-color ai-usage__state">${row.state}</span>
+                  </j:if>
+                </td>
+                <td>
+                  ${row.todayRequests}<br />${row.todayTokens}
+                  <j:if test="${!empty(row.dayBudget)}">
+                    <br /><span class="jenkins-!-text-color-secondary ai-usage__budget">${row.dayBudget}</span>
+                  </j:if>
+                </td>
+                <td>${row.weekRequests}<br />${row.weekTokens}</td>
+                <td>
+                  ${row.monthRequests}<br />${row.monthTokens}
+                  <j:if test="${!empty(row.budget)}">
+                    <br /><span class="jenkins-!-text-color-secondary ai-usage__budget">${row.budget}</span>
+                  </j:if>
+                </td>
+                <td>${row.now}</td>
+                <td>
+                  ${row.limits}
+                  <j:if test="${!empty(row.server)}">
+                    <br /><span class="jenkins-!-color-secondary">${%server(row.server)}</span>
+                  </j:if>
+                </td>
+              </tr>
+            </j:forEach>
+          </tbody>
+        </table>
+      </j:if>
+
+      <j:set var="purposeRows" value="${usage.purposes}" />
+      <j:if test="${!empty(purposeRows)}">
+        <p class="jenkins-!-margin-top-3 jenkins-!-margin-bottom-1"><strong>${%By purpose}</strong></p>
+        <table class="jenkins-table jenkins-table--small ai-usage__purposes">
+          <thead>
+            <tr>
+              <th>${%Purpose}</th>
+              <th>${%Today}</th>
+              <th>${%Last 7 days}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <j:forEach var="row" items="${purposeRows}">
+              <tr>
+                <td>${row.name}</td>
+                <td>${row.todayRequests}<br />${row.todayTokens}</td>
+                <td>${row.weekRequests}<br />${row.weekTokens}</td>
+              </tr>
+            </j:forEach>
+          </tbody>
+        </table>
+      </j:if>
+
+      <p class="jenkins-!-margin-top-3 jenkins-!-margin-bottom-1"><strong>${%Latest requests}</strong></p>
+      <j:set var="recent" value="${usage.recent}" />
+      <j:choose>
+        <j:when test="${empty(recent)}">
+          <p class="jenkins-!-color-secondary">${%none}</p>
+        </j:when>
+        <j:otherwise>
+          <table class="jenkins-table jenkins-table--small ai-usage__recent">
+            <thead>
+              <tr>
+                <th>${%Time}</th>
+                <th>${%Provider}</th>
+                <th>${%Model}</th>
+                <th>${%Purpose}</th>
+                <th>${%User}</th>
+                <th>${%Build}</th>
+                <th>${%Result}</th>
+                <th>${%Tokens}</th>
+                <th>${%Took}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <j:forEach var="r" items="${recent}">
+                <tr>
+                  <td>${r.time()}</td>
+                  <td>${r.provider()}</td>
+                  <td>${r.model()}</td>
+                  <td>${r.purpose()}</td>
+                  <td>${r.user()}</td>
+                  <td>${r.run()}</td>
+                  <td>${r.outcome()}</td>
+                  <td>${r.tokens()}</td>
+                  <td>${r.duration()}</td>
+                </tr>
+              </j:forEach>
+            </tbody>
+          </table>
+        </j:otherwise>
+      </j:choose>
+    </div>
+  </l:ajax>
+</j:jelly>
