@@ -3,6 +3,8 @@ package io.jenkins.plugins.aiprovider;
 import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.ProxyConfiguration;
+import io.jenkins.plugins.aiprovider.policy.AiDataPolicy;
+import io.jenkins.plugins.aiprovider.policy.Endpoints;
 import java.io.IOException;
 import java.net.ConnectException;
 import java.net.URI;
@@ -28,6 +30,8 @@ import java.util.logging.Logger;
 import jenkins.model.Jenkins;
 import net.sf.json.JSONException;
 import net.sf.json.JSONObject;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 
 /**
  * JSON over HTTP for providers, through the Jenkins proxy configuration. Providers of other plugins use it too, so
@@ -64,7 +68,8 @@ public final class AiHttp {
     public record Response(
             @NonNull JSONObject json, @NonNull HttpHeaders headers) {}
 
-    interface Sleeper {
+    @Restricted(NoExternalUse.class)
+    public interface Sleeper {
         void sleep(Duration d) throws InterruptedException;
     }
 
@@ -76,7 +81,8 @@ public final class AiHttp {
      * @param baseDelay the wait after the first refusal when the server gives no {@code retry-after}; it doubles
      *     after each refusal
      */
-    record RetryPolicy(
+    @Restricted(NoExternalUse.class)
+    public record RetryPolicy(
             int maxAttempts,
             Duration maxTotalWait,
             Duration baseDelay,
@@ -84,7 +90,8 @@ public final class AiHttp {
             Clock clock,
             DoubleSupplier random) {
 
-        static final RetryPolicy DEFAULT = new RetryPolicy(
+        @Restricted(NoExternalUse.class)
+        public static final RetryPolicy DEFAULT = new RetryPolicy(
                 3,
                 Duration.ofSeconds(60),
                 Duration.ofSeconds(1),
@@ -106,7 +113,8 @@ public final class AiHttp {
     }
 
     /** Replaced in tests. */
-    static volatile RetryPolicy retry = RetryPolicy.DEFAULT;
+    @Restricted(NoExternalUse.class)
+    public static volatile RetryPolicy retry = RetryPolicy.DEFAULT;
 
     private AiHttp() {}
 
@@ -254,7 +262,8 @@ public final class AiHttp {
                 return new Response(JSONObject.fromObject(text), response.headers());
             } catch (JSONException e) {
                 logBody(uri, status, text);
-                throw new AiProviderException(Messages.AiHttp_NotJson(uri.getHost(), String.valueOf(status)), status, e);
+                throw new AiProviderException(
+                        Messages.AiHttp_NotJson(uri.getHost(), String.valueOf(status)), status, e);
             }
         }
     }

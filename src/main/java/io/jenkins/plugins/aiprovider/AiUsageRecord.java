@@ -23,6 +23,9 @@ import java.time.Instant;
  * @param masked how many secrets the data sharing settings masked in the prompt; 0 if masking is off
  * @param test whether this was Test connection on the AI page, which does not count towards quotas, budgets or the
  *     usage totals
+ * @param ownKey whether the call used an API key the request brought ({@link ChatRequest.Builder#apiKeyOverride}),
+ *     such as the user's own, so its tokens and spend are not the provider's: they count towards no token or spending
+ *     budget, only towards the request counts
  */
 public record AiUsageRecord(
         @NonNull Instant time,
@@ -37,7 +40,40 @@ public record AiUsageRecord(
         @CheckForNull String userId,
         @CheckForNull String runId,
         int masked,
-        boolean test) {
+        boolean test,
+        boolean ownKey) {
+
+    /** A record of a call made with the provider's own credential. */
+    public AiUsageRecord(
+            @NonNull Instant time,
+            @NonNull String provider,
+            @CheckForNull String model,
+            @NonNull Outcome outcome,
+            @CheckForNull Integer inputTokens,
+            @CheckForNull Integer outputTokens,
+            @NonNull Duration duration,
+            @NonNull Duration waited,
+            @CheckForNull String purpose,
+            @CheckForNull String userId,
+            @CheckForNull String runId,
+            int masked,
+            boolean test) {
+        this(
+                time,
+                provider,
+                model,
+                outcome,
+                inputTokens,
+                outputTokens,
+                duration,
+                waited,
+                purpose,
+                userId,
+                runId,
+                masked,
+                test,
+                false);
+    }
 
     /** A record of a call that was not a test and in which nothing was masked. */
     public AiUsageRecord(
@@ -65,6 +101,7 @@ public record AiUsageRecord(
                 userId,
                 runId,
                 0,
+                false,
                 false);
     }
 
@@ -80,7 +117,7 @@ public record AiUsageRecord(
         BUSY,
         /** A quota for the last hour set on the AI page was reached, so nothing was sent. */
         QUOTA,
-        /** A monthly budget set on the AI page was reached, so nothing was sent. */
+        /** A daily or monthly budget set on the AI page was reached, so nothing was sent. */
         BUDGET,
         /** The provider is turned off on the AI page, so nothing was sent. */
         OFF,

@@ -11,6 +11,8 @@ import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.model.FreeStyleProject;
 import hudson.model.ItemGroup;
 import hudson.util.Secret;
+import io.jenkins.plugins.aiprovider.config.AiProviderConfiguration;
+import io.jenkins.plugins.aiprovider.policy.Endpoints;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;

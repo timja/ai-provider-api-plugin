@@ -8,7 +8,9 @@ records, data sharing settings, fallbacks and folder settings.
 
 ## The parts
 
-A provider is an `AiProvider` with an `AiProviderDescriptor`:
+A provider is an `AiProvider` with an `AiProviderDescriptor`, both in `io.jenkins.plugins.aiprovider`, as are
+`AiHttp`, `AiCredentials` and the request and response types. `Endpoints` is in `io.jenkins.plugins.aiprovider.policy`.
+The built-in providers, in `io.jenkins.plugins.aiprovider.provider.<vendor>`, are examples:
 
 ```java
 public class AcmeGatewayProvider extends AiProvider {
@@ -113,12 +115,13 @@ The `@Symbol` is the provider's key in Configuration as Code:
 
 ```yaml
 ai:
-  providers:
-    - acmeGateway:
-        name: "acme"
-        url: "https://gateway.acme.example"
-        model: "acme-large"
-        credentialsId: "acme-key"
+  models:
+    providers:
+      - acmeGateway:
+          name: "acme"
+          url: "https://gateway.acme.example"
+          model: "acme-large"
+          credentialsId: "acme-key"
 ```
 
 ## Rules
@@ -133,7 +136,9 @@ ai:
   same places; call `credentialsItems(item, credentialsId, …types)` from an override to list other types.
 - **Send HTTP through `AiHttp`.** It uses the Jenkins proxy, checks the data sharing settings before connecting,
   retries 429, 503 and 529 replies with backoff and `retry-after`, turns refusals into `AiLimitException` (shown as
-  skipped, not failed) and other errors into `AiProviderException` with the server's message. `AiHttp.postForm`
+  skipped, not failed) and other errors into `AiProviderException` with the status and the server's error message.
+  The rest of a reply is only logged, at FINE, and Test connection shows the status alone. It refuses link-local and
+  unspecified addresses, such as cloud metadata services. `AiHttp.postForm`
   sends OAuth token requests; `AiHttp.exchange` with a content type and a string body sends a body you have signed,
   and `AiHttp.jsonText` gives the exact text sent for a `JSONObject`.
 - **Report the server's limits** with `rememberServerLimits(response.headers())`, so the View usage dialog shows
@@ -149,13 +154,70 @@ ai:
 - **Throw `AiProviderException`** with a message for the user when the server refuses or answers something
   unusable. Never fail a build for an `AiLimitException`.
 
+## Conversations and tool calling
+
+A `ChatRequest` holds the system prompt and `messages()`, the conversation in order: `USER` messages, `ASSISTANT`
+messages with their `toolCalls()`, and `TOOL` results that quote a call's `toolCallId()` and `toolName()`, with
+`error()` set for a failed call. `tools()` lists the `ChatTool`s the model may call: a name, a description and a
+JSON schema as text (`ChatTool.schema()` parses it). `user()` is the last user message, for a provider that only
+sends one.
+
+A provider that sends the whole conversation overrides `supportsConversations()` to return true. One that does
+not gets a request whose single user message holds the conversation as text, so it keeps working.
+
+A provider that can call tools overrides `supportsTools()` to return true, sends `tools()` in its server's format,
+and maps the server's reply onto `ChatResponse`:
+
+```java
+return new ChatResponse(text, model, inputTokens, outputTokens, duration, toolCalls, stopReason);
+```
+
+with a `ToolCall(id, name, argumentsJson)` for each call the model asked for, and `StopReason.TOOL_USE` when it is
+waiting for them (`END_TURN`, `MAX_TOKENS` and `OTHER` otherwise). If the server gives no call IDs, make them up,
+and send them back with the results. Data the server needs back with a call, such as Gemini's thought signature, goes
+in `ToolCall.signature()`.
+A request with tools sent to a provider that returns false is refused with an `AiToolsNotSupportedException`,
+and `AiProviders.chat` moves on to the next provider. Throw that exception too when the server says the model cannot
+call tools.
+
+How the built-in providers map it:
+
+| Provider | Tools | Calls | Results |
+|---|---|---|---|
+| Anthropic | `tools` with `input_schema` | `tool_use` blocks | `tool_result` blocks in a user message, `is_error` |
+| OpenAI Chat Completions, Azure OpenAI | `tools` of type `function` | `message.tool_calls`, arguments as a string | `tool` messages with `tool_call_id` |
+| OpenAI Responses | `tools` of type `function`, `strict: false` | `function_call` items | `function_call_output` items |
+| Ollama (`/api/chat`) | `tools` of type `function` | `message.tool_calls`, arguments as an object; IDs made up | `tool` messages with `tool_name` |
+| Gemini | `functionDeclarations` with `parametersJsonSchema` | `functionCall` parts with `thoughtSignature` | `functionResponse` parts in a user turn |
+| Amazon Bedrock | `toolConfig` with `toolSpec` | `toolUse` blocks | `toolResult` blocks in a user message, `status: error` |
+
+Servers that want the roles to alternate (Anthropic, Bedrock, Gemini) get consecutive tool results and user text
+merged into one user message. A tool error goes as the server's error flag where it has one, otherwise as the
+result text with `Error: ` in front.
+
+Masking runs on the text of every message, tool results included. The data sharing settings check every data class a
+request holds (`effectiveDataClasses()`), tool results counting as `tool-result` unless the caller gave them
+another class with `ChatMessage.withDataClass`.
+
+### API keys a request brings
+
+A request can carry a user's own API key (`ChatRequest.Builder.apiKeyOverride`). A provider that authenticates with
+an API key overrides `supportsApiKeyOverride()` to return true, and in `sendChat` sends `AiCredentials.apiKeyOverride()`
+instead of its credential when that is not `null`. Never log it. Other providers refuse such a request.
+
 ## Optional dependencies
 
 A provider that needs a library from another plugin, such as a cloud SDK, keeps that library out of the provider
 class itself: reference it only from a helper class, mark the dependency `<optional>true</optional>`, and register
 the descriptor with `@OptionalExtension(requirePlugins = "…")` from the variant plugin. The Amazon Bedrock provider
-does this with the AWS SDK plugin (`BedrockSigner`), and the Azure OpenAI provider with the Azure Credentials plugin
-(`AzureEntraToken`, loaded only when that plugin is installed).
+does this with the AWS SDK plugin (`BedrockSigner`) and the AWS Credentials plugin (`BedrockAwsCredentials`), and the
+Azure OpenAI provider with the Azure Credentials plugin (`AzureEntraToken`). A helper that only some requests need,
+such as one for a credential type, is loaded only after checking `Jenkins.get().getPlugin(…)`.
+
+## Stable API for migrations
+
+See [Migrating settings](migrating-settings.md) for what a plugin that moves its own model settings onto providers
+can rely on.
 
 ## Testing
 

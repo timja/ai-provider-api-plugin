@@ -4,6 +4,10 @@ import edu.umd.cs.findbugs.annotations.CheckForNull;
 import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.model.Item;
 import hudson.util.ListBoxModel;
+import io.jenkins.plugins.aiprovider.config.AiProviderConfiguration;
+import io.jenkins.plugins.aiprovider.folder.AiContext;
+import io.jenkins.plugins.aiprovider.limits.AiLimits;
+import io.jenkins.plugins.aiprovider.limits.AiUsage;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -14,6 +18,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 
 /**
  * Entry point for plugins that call a model.
@@ -56,6 +62,21 @@ public final class AiProviders {
     @NonNull
     public static Optional<AiProvider> get(@CheckForNull String name, @CheckForNull Item item) {
         return Optional.ofNullable(AiContext.of(item).find(name));
+    }
+
+    /**
+     * How many requests the provider a name means for a job or folder sends at once, for callers that run requests in
+     * parallel: its {@linkplain AiProvider#getEffectiveMaxConcurrentRequests() limit}, the configured one or 1 for a
+     * model on a private network and 4 otherwise. More requests than this wait for a free slot.
+     *
+     * @param name a provider name, as for {@link #get(String, Item)}, or {@code null} for the default provider
+     * @param item the job or folder, or {@code null} for the AI page alone
+     * @return the limit, or 1 if there is no such provider
+     */
+    public static int concurrency(@CheckForNull String name, @CheckForNull Item item) {
+        return get(name, item)
+                .map(AiProvider::getEffectiveMaxConcurrentRequests)
+                .orElse(1);
     }
 
     /**
@@ -142,6 +163,10 @@ public final class AiProviders {
                             ? Messages.AiProviders_NoneConfigured()
                             : Messages.AiProviders_NotFound(name));
         }
+        if (request.apiKeyOverride() != null && chain.size() > 1) {
+            // The key is for the account of the provider asked for; it must not go to another one.
+            chain = List.of(chain.get(0));
+        }
         List<ChatResponse.Fallback> skipped = new ArrayList<>();
         List<AiProviderException> failures = new ArrayList<>();
         for (int i = 0; i < chain.size(); i++) {
@@ -187,6 +212,9 @@ public final class AiProviders {
             return p.getShortReason();
         }
         AiLimitException.Reason r = e instanceof AiLimitException l ? l.getReason() : null;
+        if (e instanceof AiToolsNotSupportedException) {
+            return Messages.AiProviders_Reason_NoTools();
+        }
         if (r == AiLimitException.Reason.DISABLED) {
             return Messages.AiProviders_Reason_Off();
         }
@@ -215,22 +243,9 @@ public final class AiProviders {
         }
     }
 
-    /**
-     * For plugins that store a provider name for a job or folder: the name to store instead of one saved before a
-     * folder's providers went by their names with the folder in front. A name alone then meant the provider of that
-     * name of the nearest folder that defines one; it now means the provider under Manage Jenkins › AI.
-     *
-     * @param name the stored name
-     * @param item the job or folder the name is used for
-     * @return the name with the folder in front if it meant a folder's provider, else {@code name}
-     */
-    @CheckForNull
-    public static String migrateStoredName(@CheckForNull String name, @NonNull Item item) {
-        return AiFolders.legacyName(name, item);
-    }
-
     /** How a provider is shown in a drop-down: its name and label, and whether it is turned off. */
-    static String item(AiProvider p) {
+    @Restricted(NoExternalUse.class)
+    public static String item(AiProvider p) {
         String item = p.getQualifiedName() + " (" + p.getLabel() + ")";
         return p.isEnabled() ? item : Messages.AiProviders_ItemOff(item);
     }

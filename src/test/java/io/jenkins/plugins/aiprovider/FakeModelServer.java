@@ -22,17 +22,17 @@ import java.util.concurrent.atomic.AtomicInteger;
  * An HTTP server that answers fixed JSON per path and records what it received. A path can answer a sequence
  * of replies, with headers, and requests can be held until a latch opens.
  */
-final class FakeModelServer implements AutoCloseable {
+public final class FakeModelServer implements AutoCloseable {
 
-    record Request(String method, String path, Map<String, List<String>> headers, String body) {}
+    public record Request(String method, String path, Map<String, List<String>> headers, String body) {}
 
     /** A reply: status, JSON body and extra headers. */
-    record Reply(int status, String json, Map<String, String> headers) {}
+    public record Reply(int status, String json, Map<String, String> headers) {}
 
     /**
      * @param headers alternating header names and values
      */
-    static Reply reply(int status, String json, String... headers) {
+    public static Reply reply(int status, String json, String... headers) {
         Map<String, String> h = new LinkedHashMap<>();
         for (int i = 0; i + 1 < headers.length; i += 2) {
             h.put(headers[i], headers[i + 1]);
@@ -45,15 +45,15 @@ final class FakeModelServer implements AutoCloseable {
     /** Replies by path; the last one repeats. */
     private final Map<String, Deque<Reply>> replies = new ConcurrentHashMap<>();
 
-    final List<Request> requests = new CopyOnWriteArrayList<>();
+    public final List<Request> requests = new CopyOnWriteArrayList<>();
 
     private volatile String holdPath;
     private volatile CountDownLatch hold;
     private final AtomicInteger inFlight = new AtomicInteger();
     /** The most requests to the held path answered at the same time. */
-    final AtomicInteger maxInFlight = new AtomicInteger();
+    public final AtomicInteger maxInFlight = new AtomicInteger();
 
-    FakeModelServer() throws IOException {
+    public FakeModelServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.setExecutor(executor);
         server.createContext("/", exchange -> {
@@ -103,32 +103,32 @@ final class FakeModelServer implements AutoCloseable {
         }
     }
 
-    FakeModelServer respond(String path, int status, String json) {
+    public FakeModelServer respond(String path, int status, String json) {
         return respond(path, reply(status, json));
     }
 
     /** Answers {@code path} with each reply in turn, repeating the last. */
-    FakeModelServer respond(String path, Reply... sequence) {
+    public FakeModelServer respond(String path, Reply... sequence) {
         replies.put(path, new ArrayDeque<>(List.of(sequence)));
         return this;
     }
 
     /** Requests to {@code path} wait for {@code latch} before they are answered. */
-    FakeModelServer hold(String path, CountDownLatch latch) {
+    public FakeModelServer hold(String path, CountDownLatch latch) {
         this.holdPath = path;
         this.hold = latch;
         return this;
     }
 
-    long count(String path) {
+    public long count(String path) {
         return requests.stream().filter(r -> r.path().equals(path)).count();
     }
 
-    String url() {
+    public String url() {
         return "http://127.0.0.1:" + server.getAddress().getPort();
     }
 
-    Request last(String path) {
+    public Request last(String path) {
         return requests.stream()
                 .filter(r -> r.path().equals(path))
                 .reduce((a, b) -> b)

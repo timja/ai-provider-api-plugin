@@ -12,6 +12,8 @@ import hudson.security.ACL;
 import hudson.util.ComboBoxModel;
 import hudson.util.FormValidation;
 import hudson.util.ListBoxModel;
+import io.jenkins.plugins.aiprovider.limits.AiLimits;
+import io.jenkins.plugins.aiprovider.policy.AiDataPolicy;
 import java.io.IOException;
 import java.text.DecimalFormat;
 import java.time.Duration;
@@ -25,6 +27,8 @@ import java.util.logging.Logger;
 import jenkins.model.Jenkins;
 import jenkins.util.Timer;
 import org.jenkinsci.plugins.plaincredentials.StringCredentials;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.QueryParameter;
 import org.kohsuke.stapler.verb.POST;
@@ -133,7 +137,7 @@ public abstract class AiProviderDescriptor extends Descriptor<AiProvider> {
      * provider.
      */
     @SafeVarargs
-    protected static ListBoxModel credentialsItems(
+    public static ListBoxModel credentialsItems(
             @CheckForNull Item item, String credentialsId, Class<? extends StandardCredentials>... types) {
         if (item instanceof ItemGroup<?>) {
             if (!item.hasPermission(Item.CONFIGURE)) {
@@ -170,7 +174,8 @@ public abstract class AiProviderDescriptor extends Descriptor<AiProvider> {
     }
 
     /** Token counts as people say them: 1M, 200K. */
-    static String contextSize(int tokens) {
+    @Restricted(NoExternalUse.class)
+    public static String contextSize(int tokens) {
         if (tokens >= 1_000_000) {
             return new DecimalFormat("0.#").format(tokens / 1_000_000.0) + "M";
         }
@@ -190,7 +195,8 @@ public abstract class AiProviderDescriptor extends Descriptor<AiProvider> {
     }
 
     /** The provider's models from the server, remembered for {@link #cachedModels} and {@link #knownDisplayName}. */
-    List<ModelInfo> fetchModels(AiProvider provider) throws IOException, InterruptedException {
+    @Restricted(NoExternalUse.class)
+    public List<ModelInfo> fetchModels(AiProvider provider) throws IOException, InterruptedException {
         AiDataPolicy.get().checkProvider(provider, null);
         String key = key(provider);
         List<ModelInfo> models =
@@ -317,7 +323,8 @@ public abstract class AiProviderDescriptor extends Descriptor<AiProvider> {
      * Checks that the server is reachable, offers the configured model and answers a one-line request. A failure
      * shows the status and a fixed message, never what the server sent, which is logged at FINE.
      */
-    protected FormValidation testConnection(AiProvider provider) {
+    @Restricted(NoExternalUse.class)
+    public FormValidation testConnection(AiProvider provider) {
         checkConfigure(provider);
         if (provider.getModel() == null) {
             return FormValidation.error(Messages.AiProviderDescriptor_ModelRequired());

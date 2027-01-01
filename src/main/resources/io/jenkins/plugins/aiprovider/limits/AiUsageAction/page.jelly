@@ -1,0 +1,8 @@
+<?jelly escape-by-default='true'?>
+<!-- The usage tables on a page of their own, at /manage/ai/usage, which the View usage dialog links to. -->
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+  <l:settings-subpage title="${%AI usage}" description="${%description}" permissions="${app.MANAGE_AND_SYSTEM_READ}"
+                      width="wide">
+    <st:include page="usage-content.jelly" />
+  </l:settings-subpage>
+</j:jelly>

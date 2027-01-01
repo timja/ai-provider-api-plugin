@@ -14,11 +14,15 @@ import hudson.model.ItemGroup;
 import hudson.model.Run;
 import hudson.security.ACL;
 import hudson.security.ACLContext;
+import io.jenkins.plugins.aiprovider.folder.AiContext;
+import io.jenkins.plugins.aiprovider.limits.AiLimits;
 import java.io.IOException;
 import java.util.List;
 import java.util.function.Predicate;
 import jenkins.model.Jenkins;
 import org.jenkinsci.plugins.plaincredentials.StringCredentials;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 
 /**
  * Resolves the credentials a provider refers to by ID.
@@ -33,7 +37,8 @@ import org.jenkinsci.plugins.plaincredentials.StringCredentials;
  *     folder can hold its own API key under the same ID, then any global credential, system-scoped ones included.</li>
  * </ul>
  */
-final class Secrets {
+@Restricted(NoExternalUse.class)
+public final class Secrets {
 
     /**
      * Where the credentials of the provider being called are looked up.
@@ -43,14 +48,14 @@ final class Secrets {
      * @param item the full name of the job or folder the request is about, or {@code null}
      * @param runId the externalizable ID of the build the request is about, or {@code null}
      */
-    record Context(
+    public record Context(
             @CheckForNull String folder,
             @CheckForNull String item,
             @CheckForNull String runId) {
 
-        static final Context GLOBAL = new Context(null, null, null);
+        public static final Context GLOBAL = new Context(null, null, null);
 
-        static Context of(@NonNull AiProvider provider, @CheckForNull ChatRequest request) {
+        public static Context of(@NonNull AiProvider provider, @CheckForNull ChatRequest request) {
             return new Context(
                     provider.getFolder(),
                     request != null ? request.item() : null,
@@ -60,15 +65,48 @@ final class Secrets {
 
     private static final ThreadLocal<Context> CONTEXT = new ThreadLocal<>();
 
+    /** The API key the request being sent brings, if any. */
+    private static final ThreadLocal<hudson.util.Secret> API_KEY = new ThreadLocal<>();
+
+    /** Runs {@code call} with the API key of a request, or none. */
+    public static <T> T withApiKey(@CheckForNull ChatRequest.ApiKeyOverride key, @NonNull Call<T> call)
+            throws IOException, InterruptedException {
+        hudson.util.Secret previous = API_KEY.get();
+        if (key == null) {
+            API_KEY.remove();
+        } else {
+            API_KEY.set(key.secret());
+        }
+        try {
+            return call.call();
+        } finally {
+            if (previous == null) {
+                API_KEY.remove();
+            } else {
+                API_KEY.set(previous);
+            }
+        }
+    }
+
+    /**
+     * @return the API key the request being sent brings, to send instead of the provider's credential, or
+     *     {@code null}
+     */
+    @CheckForNull
+    public static String apiKeyOverride() {
+        hudson.util.Secret s = API_KEY.get();
+        return s == null ? null : s.getPlainText();
+    }
+
     private Secrets() {}
 
     /** Something that runs with a context and may fail as a provider call does. */
-    interface Call<T> {
-        T call() throws IOException, InterruptedException;
+    public interface Call<T> {
+        public T call() throws IOException, InterruptedException;
     }
 
     /** Runs {@code call} with credentials looked up in {@code context}. */
-    static <T> T with(@NonNull Context context, @NonNull Call<T> call) throws IOException, InterruptedException {
+    public static <T> T with(@NonNull Context context, @NonNull Call<T> call) throws IOException, InterruptedException {
         Context previous = CONTEXT.get();
         CONTEXT.set(context);
         try {
@@ -93,7 +131,7 @@ final class Secrets {
      * @throws AiProviderException if an ID is set but no credential has it
      */
     @CheckForNull
-    static StandardCredentials credentials(@CheckForNull String credentialsId) throws AiProviderException {
+    public static StandardCredentials credentials(@CheckForNull String credentialsId) throws AiProviderException {
         String id = Util.fixEmptyAndTrim(credentialsId);
         if (id == null) {
             return null;
@@ -110,7 +148,7 @@ final class Secrets {
      * @throws AiProviderException if an ID is set but no Secret text credential has it
      */
     @CheckForNull
-    static String apiKey(@CheckForNull String credentialsId) throws AiProviderException {
+    public static String apiKey(@CheckForNull String credentialsId) throws AiProviderException {
         String id = Util.fixEmptyAndTrim(credentialsId);
         if (id == null) {
             return null;
@@ -134,7 +172,7 @@ final class Secrets {
      * @throws AiProviderException if an ID is set but no credential of that type has it
      */
     @CheckForNull
-    static <C extends StandardCredentials> C credentials(
+    public static <C extends StandardCredentials> C credentials(
             @CheckForNull String credentialsId, @NonNull Class<C> type, @NonNull String kind)
             throws AiProviderException {
         String id = Util.fixEmptyAndTrim(credentialsId);
@@ -149,7 +187,7 @@ final class Secrets {
     }
 
     @CheckForNull
-    static <C extends StandardCredentials> C find(String id, Class<C> type) {
+    public static <C extends StandardCredentials> C find(String id, Class<C> type) {
         Context c = context();
         try (ACLContext ignored = ACL.as2(ACL.SYSTEM2)) {
             String runId = c.runId();
@@ -198,30 +236,31 @@ final class Secrets {
      * @param same whether a stored credential with the same ID is the one that was found
      */
     @NonNull
-    static String storeOf(@NonNull StandardCredentials found, @NonNull Predicate<Credentials> same) {
+    public static String storeOf(@NonNull StandardCredentials found, @NonNull Predicate<Credentials> same) {
         Context c = context();
         try (ACLContext ignored = ACL.as2(ACL.SYSTEM2)) {
-            for (ItemGroup<?> g = group(c); g != null; g = g instanceof Item i ? i.getParent() : null) {
+            ItemGroup<?> g = group(c);
+            while (g != null) {
                 for (CredentialsStore store : CredentialsProvider.lookupStores(g)) {
-                    if (store.getContext() != g) {
-                        continue;
-                    }
-                    for (Domain d : store.getDomains()) {
-                        for (Credentials stored : store.getCredentials(d)) {
-                            if (stored instanceof StandardCredentials s
-                                    && found.getId().equals(s.getId())
-                                    && same.test(stored)) {
-                                return g instanceof Item i ? "folder:" + i.getFullName() : "global";
-                            }
-                        }
+                    if (store.getContext() == g && holds(store, found, same)) {
+                        return g instanceof Item folder ? "folder:" + folder.getFullName() : "global";
                     }
                 }
-                if (!(g instanceof Item)) {
-                    break;
-                }
+                g = g instanceof Item item ? item.getParent() : null;
             }
         }
         return "context:" + c.folder() + "|" + c.item() + "|" + c.runId();
+    }
+
+    private static boolean holds(CredentialsStore store, StandardCredentials found, Predicate<Credentials> same) {
+        for (Domain d : store.getDomains()) {
+            for (Credentials stored : store.getCredentials(d)) {
+                if (stored instanceof StandardCredentials s && found.getId().equals(s.getId()) && same.test(stored)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The folder or Jenkins that {@link #find} starts looking from in a context. */
@@ -243,7 +282,7 @@ final class Secrets {
     }
 
     @CheckForNull
-    static Run<?, ?> run(@NonNull String runId) {
+    public static Run<?, ?> run(@NonNull String runId) {
         try {
             return Run.fromExternalizableId(runId);
         } catch (IllegalArgumentException | org.springframework.security.access.AccessDeniedException e) {

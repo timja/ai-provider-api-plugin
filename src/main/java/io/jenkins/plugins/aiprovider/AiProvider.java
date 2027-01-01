@@ -5,12 +5,17 @@ import edu.umd.cs.findbugs.annotations.NonNull;
 import hudson.ExtensionPoint;
 import hudson.Util;
 import hudson.model.AbstractDescribableImpl;
+import io.jenkins.plugins.aiprovider.config.AiProviderConfiguration;
+import io.jenkins.plugins.aiprovider.limits.AiLimits;
+import io.jenkins.plugins.aiprovider.limits.AiUsage;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpHeaders;
 import java.time.Duration;
 import java.util.List;
 import jenkins.model.Jenkins;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 import org.kohsuke.stapler.DataBoundSetter;
 
 /**
@@ -22,7 +27,7 @@ import org.kohsuke.stapler.DataBoundSetter;
  */
 public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> implements ExtensionPoint {
 
-    private final String name;
+    private String name;
     private final String model;
     private Integer timeoutSeconds;
     private Integer maxConcurrentRequests;
@@ -57,6 +62,30 @@ public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> imp
         return name;
     }
 
+    /** Renames a provider being added, whose name another provider has. */
+    @Restricted(NoExternalUse.class)
+    public void setName(@NonNull String name) {
+        this.name = name;
+    }
+
+    /**
+     * @return the ID of the credential the provider authenticates with, or {@code null} for none. Providers with a
+     *     credential override it.
+     */
+    @CheckForNull
+    public String getCredentialsId() {
+        return null;
+    }
+
+    /**
+     * What {@link AiProviderConfiguration#findOrAdd} compares besides the type, endpoint and model: by default the
+     * {@linkplain #getCredentialsId() credential}. A provider whose identity depends on more overrides it.
+     */
+    @CheckForNull
+    protected String identityKey() {
+        return getCredentialsId();
+    }
+
     /**
      * @return the {@linkplain hudson.model.Item#getFullName() full name} of the folder that defines this provider,
      *     or {@code null} for a provider under Manage Jenkins › AI
@@ -66,7 +95,8 @@ public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> imp
         return folder;
     }
 
-    void setFolder(@CheckForNull String folder) {
+    @Restricted(NoExternalUse.class)
+    public void setFolder(@CheckForNull String folder) {
         this.folder = folder;
     }
 
@@ -347,14 +377,51 @@ public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> imp
      * @throws AiLimitException if a limit stopped the request, the provider is turned off, or the data sharing
      *     settings do not allow the request ({@link AiPolicyException}). Report it as skipped;
      *     never fail a build for it.
+     * @throws AiToolsNotSupportedException if the request has tools and the provider does not
+     *     {@linkplain #supportsTools() support them}
      * @throws AiProviderException with a message for the user if the provider rejected the request or did not reply
      */
     @NonNull
     public ChatResponse chat(@NonNull ChatRequest request) throws IOException, InterruptedException {
+        if (!request.tools().isEmpty() && !supportsTools()) {
+            throw new AiToolsNotSupportedException(Messages.AiProvider_NoTools(getQualifiedName()));
+        }
+        if (request.apiKeyOverride() != null && !supportsApiKeyOverride()) {
+            throw new AiProviderException(Messages.AiProvider_NoApiKeyOverride(getQualifiedName()));
+        }
         if (Jenkins.getInstanceOrNull() == null) {
-            return sendChat(request);
+            ChatRequest sent = supportsConversations() ? request : request.flattened();
+            return Secrets.withApiKey(request.apiKeyOverride(), () -> sendChat(sent));
         }
         return AiLimits.get().call(this, request);
+    }
+
+    /**
+     * @return whether {@link #sendChat} sends the API key a request brings ({@link AiCredentials#apiKeyOverride()})
+     *     instead of the provider's credential. If not, such a request is refused.
+     */
+    public boolean supportsApiKeyOverride() {
+        return false;
+    }
+
+    /**
+     * @return whether {@link #sendChat} sends {@linkplain ChatRequest#messages() every message} as the model's own
+     *     conversation. If not, it gets one user message holding the conversation as text. Providers that implement
+     *     this override it to return true.
+     */
+    public boolean supportsConversations() {
+        return false;
+    }
+
+    /**
+     * @return whether the provider can offer {@linkplain ChatRequest#tools() tools} to the model and return its
+     *     {@linkplain ChatResponse#toolCalls() tool calls}. If not, a request with tools is refused with an
+     *     {@link AiToolsNotSupportedException}, so callers check this first and fall back to asking for a JSON reply
+     *     that names the tool. Some models cannot call tools even where the API can; their server rejects the
+     *     request.
+     */
+    public boolean supportsTools() {
+        return false;
     }
 
     /**
@@ -366,6 +433,20 @@ public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> imp
     @NonNull
     protected ChatResponse sendChat(@NonNull ChatRequest request) throws IOException, InterruptedException {
         throw new AiProviderException(getClass().getName() + " does not implement sendChat.");
+    }
+
+    /** Calls {@link #sendChat} for {@link io.jenkins.plugins.aiprovider.limits.AiLimits}, which applies the limits. */
+    @Restricted(NoExternalUse.class)
+    public static ChatResponse send(@NonNull AiProvider provider, @NonNull ChatRequest request)
+            throws IOException, InterruptedException {
+        return provider.sendChat(request);
+    }
+
+    /** {@link #identityKey()} for {@link io.jenkins.plugins.aiprovider.config.AiProviderConfiguration#findOrAdd}. */
+    @Restricted(NoExternalUse.class)
+    @CheckForNull
+    public static String identityKeyOf(@NonNull AiProvider provider) {
+        return provider.identityKey();
     }
 
     /**
@@ -423,7 +504,8 @@ public abstract class AiProvider extends AbstractDescribableImpl<AiProvider> imp
      *     do not, so that a server that gives no display names is not asked for its models on every request
      */
     @NonNull
-    String label(boolean lookUp) {
+    @Restricted(NoExternalUse.class)
+    public String label(boolean lookUp) {
         if (model == null) {
             return getDescriptor().getDisplayName();
         }

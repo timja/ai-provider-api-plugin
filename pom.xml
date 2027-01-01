@@ -36,6 +36,8 @@
     <gitHubRepo>jenkinsci/${project.artifactId}-plugin</gitHubRepo>
     <!-- Needs the AI configuration category (jenkins.ai.AiCategory) from core. -->
     <jenkins.version>2.597-SNAPSHOT</jenkins.version>
+    <!-- The View usage button is an action on core's AI page, jenkins.ai.AiGlobalConfiguration, which is in beta. -->
+    <useBeta>true</useBeta>
     <spotless.check.skip>false</spotless.check.skip>
   </properties>
 
@@ -56,6 +58,12 @@
     <dependency>
       <groupId>io.jenkins.plugins.aws-java-sdk2</groupId>
       <artifactId>aws-java-sdk2-core</artifactId>
+      <optional>true</optional>
+    </dependency>
+    <!-- Amazon Bedrock with an AWS credential instead of the controller's identity -->
+    <dependency>
+      <groupId>org.jenkins-ci.plugins</groupId>
+      <artifactId>aws-credentials</artifactId>
       <optional>true</optional>
     </dependency>
     <!-- Azure OpenAI with a managed identity or service principal instead of an API key -->

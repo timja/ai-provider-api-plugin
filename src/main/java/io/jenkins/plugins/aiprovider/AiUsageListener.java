@@ -5,6 +5,8 @@ import hudson.ExtensionList;
 import hudson.ExtensionPoint;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import org.kohsuke.accmod.Restricted;
+import org.kohsuke.accmod.restrictions.NoExternalUse;
 
 /**
  * Told about every call of {@link AiProvider#chat}, for example to publish metrics or keep an audit trail.
@@ -18,7 +20,8 @@ public abstract class AiUsageListener implements ExtensionPoint {
 
     public abstract void onUsage(@NonNull AiUsageRecord record);
 
-    static void fire(AiUsageRecord record) {
+    @Restricted(NoExternalUse.class)
+    public static void fire(AiUsageRecord record) {
         for (AiUsageListener l : ExtensionList.lookup(AiUsageListener.class)) {
             try {
                 l.onUsage(record);

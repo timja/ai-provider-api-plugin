@@ -65,4 +65,14 @@ public final class AiCredentials {
     public static String secretText(@CheckForNull String credentialsId) throws AiProviderException {
         return Secrets.apiKey(credentialsId);
     }
+
+    /**
+     * @return the API key the request being sent brings ({@link ChatRequest.Builder#apiKeyOverride}), to send instead
+     *     of the provider's credential, or {@code null}. Only set while {@link AiProvider#sendChat} runs for a
+     *     provider that {@linkplain AiProvider#supportsApiKeyOverride() takes one}. Never log it.
+     */
+    @CheckForNull
+    public static String apiKeyOverride() {
+        return Secrets.apiKeyOverride();
+    }
 }

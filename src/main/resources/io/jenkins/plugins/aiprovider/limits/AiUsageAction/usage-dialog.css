@@ -1,0 +1,10 @@
+/* The usage tables are wide: the dialog takes most of the window and scrolls inside. */
+.jenkins-dialog:has(.ai-usage-dialog) {
+  max-width: min(1200px, 95vw) !important;
+  width: min(1200px, 95vw);
+}
+
+.ai-usage-dialog__open {
+  float: right;
+  margin-left: 1rem;
+}

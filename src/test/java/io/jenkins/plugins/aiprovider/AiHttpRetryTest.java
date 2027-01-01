@@ -11,6 +11,10 @@ import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.CredentialsScope;
 import com.cloudbees.plugins.credentials.domains.Domain;
 import hudson.util.Secret;
+import io.jenkins.plugins.aiprovider.limits.AiUsage;
+import io.jenkins.plugins.aiprovider.provider.anthropic.AnthropicProvider;
+import io.jenkins.plugins.aiprovider.provider.ollama.OllamaProvider;
+import io.jenkins.plugins.aiprovider.provider.openai.OpenAiCompatibleProvider;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -24,13 +28,13 @@ import org.jvnet.hudson.test.JenkinsRule;
 import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 
 @WithJenkins
-class AiHttpRetryTest {
+public class AiHttpRetryTest {
 
-    static final String OLLAMA_CHAT =
+    public static final String OLLAMA_CHAT =
             "{\"model\":\"qwen2.5:1.5b\",\"message\":{\"role\":\"assistant\",\"content\":\"OK\"},\"prompt_eval_count\":12,\"eval_count\":2}";
-    static final String ANTHROPIC_CHAT =
+    public static final String ANTHROPIC_CHAT =
             "{\"model\":\"claude-opus-5-6\",\"content\":[{\"type\":\"text\",\"text\":\"OK\"}],\"usage\":{\"input_tokens\":10,\"output_tokens\":3}}";
-    static final String OVERLOADED =
+    public static final String OVERLOADED =
             "{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}";
 
     private final List<Duration> sleeps = new CopyOnWriteArrayList<>();
@@ -46,7 +50,7 @@ class AiHttpRetryTest {
         AiHttp.retry = AiHttp.RetryPolicy.DEFAULT;
     }
 
-    static void addAnthropicKey(JenkinsRule j) throws Exception {
+    public static void addAnthropicKey(JenkinsRule j) throws Exception {
         CredentialsProvider.lookupStores(j.jenkins)
                 .iterator()
                 .next()

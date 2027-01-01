@@ -3,8 +3,8 @@
   <f:entry title="${%Name}" field="name" help="/plugin/ai-provider-api/help/name.html">
     <f:textbox />
   </f:entry>
-  <!-- Not default="true": the toggle reads a false value as unset and would show it as on. -->
+  <!-- On for a provider being added; a saved provider shows its own value. -->
   <f:entry field="enabled" help="/plugin/ai-provider-api/help/enabled.html">
-    <f:toggleSwitch title="${%Use this provider}" checked="${instance == null || instance.enabled}" />
+    <f:toggleSwitch title="${%Use this provider}" default="true" />
   </f:entry>
 </j:jelly>
